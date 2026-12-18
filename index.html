@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>Tracker: redukcja i walka</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#c62828">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#f6f6f4;--card:#fff;--tx:#1a1a1a;--mu:#666;--ac:#c62828;--ok:#2e7d32;--bd:#ddd;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root{--bg:#121212;--card:#1e1e1e;--tx:#eee;--mu:#999;--ac:#ef5350;--ok:#66bb6a;--bd:#333;color-scheme:dark}}
+*{box-sizing:border-box}body{margin:0 auto;background:var(--bg);color:var(--tx);font:16px system-ui,sans-serif;padding:12px;max-width:720px}
+h1{font-size:20px;margin:4px 0 12px}h2{font-size:14px;margin:0 0 8px;color:var(--mu);text-transform:uppercase;letter-spacing:.05em}
+.c{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;margin-bottom:12px}
+.r{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}.r>*{flex:1;min-width:80px}
+input,select,button,textarea{font:inherit;padding:9px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);width:100%}
+button{background:var(--ac);color:#fff;border:0;font-weight:600;cursor:pointer}button.s{background:var(--bd);color:var(--tx);width:auto;padding:4px 10px}
+label{font-size:12px;color:var(--mu);display:block}
+.bar{height:14px;background:var(--bd);border-radius:7px;overflow:hidden;margin:4px 0 10px}.bar i{display:block;height:100%;background:var(--ok)}.bar i.o{background:var(--ac)}
+.big{font-size:28px;font-weight:700}.li{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--bd);font-size:14px}
+.v{border-left:4px solid var(--ac);padding-left:10px;line-height:1.5}.v p{margin:4px 0}.m{font-size:14px;color:var(--mu);margin:6px 0}
+.tbl{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:5px;border-bottom:1px solid var(--bd);text-align:right}th:first-child,td:first-child{text-align:left}
+</style>
+</head>
+<body>
+<h1>🥊 Tracker: redukcja i walka</h1>
+
+<div class="c"><h2>Profil i cel</h2>
+<div class="r"><div><label>Waga startowa kg</label><input id="w0" type="number" value="129"></div><div><label>Wzrost cm</label><input id="h" type="number" value="193"></div><div><label>Wiek</label><input id="age" type="number" value="30"></div></div>
+<div class="r"><div><label>Aktywność</label><select id="act"><option value="1.4">Lekka</option><option value="1.55" selected>Umiarkowana (3-4 treningi)</option><option value="1.7">Wysoka (5-6 treningów)</option></select></div><div><label>Deficyt %</label><input id="def" type="number" value="20"></div><div><label>Waga docelowa kg</label><input id="gw" type="number" value="100"></div></div>
+<div id="tg" class="m"></div></div>
+
+<div class="c"><h2>Dzień</h2>
+<div class="r"><div><label>Data</label><input id="d" type="date"></div><div><label>Waga rano (kg)</label><input id="w" type="number" step="0.1"></div><div><label>Kroki</label><input id="st" type="number"></div></div>
+<button id="sv">Zapisz wagę i kroki</button>
+<h2 style="margin-top:14px">Posiłek</h2>
+<div class="r"><input id="mn" placeholder="Co zjadłeś"><input id="mk" type="number" placeholder="kcal"><input id="mp" type="number" placeholder="białko g"></div>
+<button id="am">Dodaj posiłek</button>
+<h2 style="margin-top:14px">Trening</h2>
+<div class="r"><select id="tt"><option>Sparingi</option><option>Technika</option><option>Kondycja</option><option>Siłownia</option><option>Cardio</option><option>Inny</option></select><select id="ti"><option value="0.75">Lekko</option><option value="1" selected>Średnio</option><option value="1.25">Ciężko</option></select><input id="tm" type="number" placeholder="minuty"><input id="tk" type="number" placeholder="kcal (auto)"></div>
+<div id="te" class="m"></div>
+<button id="at">Dodaj trening</button></div>
+
+<div class="c"><h2>Dziś</h2>
+<div class="big" id="kc"></div><div class="bar"><i id="kb"></i></div>
+<div id="pr"></div><div class="bar"><i id="pb"></i></div>
+<div id="stt"></div><div class="bar"><i id="sb"></i></div>
+<div id="list"></div><div class="v" id="v" style="margin-top:10px"></div></div>
+
+<div class="c"><h2>Podsumowanie tygodnia (7 dni do wybranej daty)</h2><div id="wk"></div><div class="v" id="wv" style="margin-top:8px"></div></div>
+
+<div class="c"><h2>Automatyczna korekta celu</h2><div id="co" class="v"></div></div>
+
+<div class="c"><h2>Waga: trend i cel</h2><svg id="ch" viewBox="0 0 300 100" style="width:100%"></svg><div id="wt" class="m"></div><div id="pj" class="v"></div></div>
+
+<div class="c"><h2>Pomiary ciała (cm)</h2>
+<div class="r"><div><label>Talia</label><input id="m_t" type="number" step="0.1"></div><div><label>Brzuch</label><input id="m_b" type="number" step="0.1"></div><div><label>Biceps</label><input id="m_bi" type="number" step="0.1"></div><div><label>Klatka</label><input id="m_c" type="number" step="0.1"></div></div>
+<button id="ms">Zapisz pomiary (dla wybranej daty)</button><div id="md" class="m"></div><div class="tbl"><table id="mt"></table></div>
+<div class="m">Mierz co 2 tygodnie, rano, na czczo, w tym samym miejscu. Talia na wysokości pępka lub najwęższego miejsca, biceps napięty.</div></div>
+
+<div class="c"><h2>Historia</h2><div class="tbl"><table id="ht"></table></div>
+<div class="r" style="margin-top:10px"><button class="s" id="ex">Kopiuj dane (backup)</button><button class="s" id="im">Wczytaj dane</button></div></div>
+
+<script>
+const $=id=>document.getElementById(id),num=i=>+$(i).value;
+let S={days:{},meas:{},p:{}};
+try{const r=JSON.parse(localStorage.getItem('trk')||'null');if(r){S=r;S.days=S.days||{};S.meas=S.meas||{};S.p=S.p||{}}}catch(e){}
+const save=()=>{try{localStorage.setItem('trk',JSON.stringify(S))}catch(e){}};
+const iso=d=>d.toISOString().slice(0,10);
+const addD=(s,n)=>{const t=new Date(s+'T12:00:00');t.setDate(t.getDate()+n);return iso(t)};
+$('d').value=iso(new Date(Date.now()-new Date().getTimezoneOffset()*6e4));
+const E=()=>$('d').value;
+['w0','h','age','act','def','gw'].forEach(i=>{if(S.p[i]!=null)$(i).value=S.p[i];$(i).onchange=()=>{S.p[i]=$(i).value;save();render()}});
+const E0={m:[],t:[],w:null,s:0};
+const cur=()=>S.days[E()]||E0;
+const day=()=>S.days[E()]||(S.days[E()]={m:[],t:[],w:null,s:0});
+const W=()=>Object.keys(S.days).filter(k=>S.days[k].w).sort().map(k=>[k,S.days[k].w]);
+const lastW=()=>{const w=W().filter(x=>x[0]<=E());return w.length?w[w.length-1][1]:null};
+function avgW(end,n){const a=W().filter(x=>x[0]<=end&&x[0]>addD(end,-n)).map(x=>x[1]);return a.length?a.reduce((s,v)=>s+v,0)/a.length:null}
+function rate(){const w=W().filter(x=>x[0]<=E()&&x[0]>addD(E(),-28));if(w.length<3)return null;const t0=new Date(w[0][0]).getTime(),xs=w.map(x=>(new Date(x[0])-t0)/864e5);if(xs[xs.length-1]<7)return null;const n=w.length,mx=xs.reduce((a,b)=>a+b)/n,my=w.reduce((a,b)=>a+b[1],0)/n;let nu=0,de=0;xs.forEach((x,i)=>{nu+=(x-mx)*(w[i][1]-my);de+=(x-mx)**2});return nu/de*7}
+function target(){const w=lastW()||num('w0'),a=num('age'),h=num('h');const bmr=10*w+6.25*h-5*a+5,tdee=bmr*num('act');return{bmr:Math.round(bmr),tdee:Math.round(tdee),kcal:Math.round(tdee*(1-num('def')/100))+(+S.p.adj||0),prot:Math.round(2*(h-100)),steps:10000}}
+const MET={Sparingi:9,Technika:5.5,Kondycja:8,'Siłownia':5,Cardio:7,Inny:5};
+function est(){return Math.round(MET[$('tt').value]*+$('ti').value*(lastW()||num('w0'))*(+$('tm').value||0)/60)}
+function upd(){const m=+$('tm').value;$('tk').placeholder=m?'~'+est()+' kcal (auto)':'kcal (auto)';$('te').textContent=m?`Szacunek: ok. ${est()} kcal (${MET[$('tt').value]} MET × ${$('ti').value} × ${lastW()||$('w0').value} kg × ${m} min). Realnie ±20%.`:'Zostaw kcal puste, a oszacuję je z wagi, czasu i intensywności.'}
+['tt','ti','tm'].forEach(i=>$(i).oninput=upd);
+$('sv').onclick=()=>{const x=day();if($('w').value)x.w=+$('w').value;if($('st').value)x.s=+$('st').value;save();render()};
+$('am').onclick=()=>{if(!$('mk').value)return;day().m.push({n:$('mn').value||'Posiłek',k:+$('mk').value,p:+$('mp').value||0});['mn','mk','mp'].forEach(i=>$(i).value='');save();render()};
+$('at').onclick=()=>{if(!$('tm').value)return;const it=$('ti').options[$('ti').selectedIndex].text.toLowerCase();day().t.push({n:$('tt').value+' ('+it+')',m:+$('tm').value,k:+$('tk').value||est()});['tm','tk'].forEach(i=>$(i).value='');upd();save();render()};
+const MF=[['t','Talia'],['b','Brzuch'],['bi','Biceps'],['c','Klatka']];
+$('ms').onclick=()=>{const o=S.meas[E()]||{};MF.forEach(f=>{if($('m_'+f[0]).value)o[f[0]]=+$('m_'+f[0]).value;$('m_'+f[0]).value=''});S.meas[E()]=o;save();render()};
+$('d').onchange=render;
+function del(t,i){day()[t].splice(i,1);save();render()}
+function adj(n){S.p.adj=n===0?0:(+S.p.adj||0)+n;if(n)S.p.adjDate=E();save();render()}
+function bar(id,v,max,over){const e=$(id);e.style.width=Math.min(100,v/max*100)+'%';e.className=over&&v>max?'o':''}
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const P=a=>a.map(s=>'<p>'+s+'</p>').join('');
+function wk(){const ds=[0,1,2,3,4,5,6].map(i=>S.days[addD(E(),-i)]).filter(Boolean),md=ds.filter(d=>d.m.length),sd=ds.filter(d=>d.s>0);
+const av=(a,f)=>a.length?Math.round(a.reduce((s,d)=>s+f(d),0)/a.length):0;
+return{n:md.length,kcal:av(md,d=>d.m.reduce((s,m)=>s+m.k,0)),prot:av(md,d=>d.m.reduce((s,m)=>s+m.p,0)),steps:av(sd,d=>d.s),tr:ds.reduce((s,d)=>s+d.t.length,0),min:ds.reduce((s,d)=>s+d.t.reduce((a,t)=>a+t.m,0),0),a:avgW(E(),7),b:avgW(addD(E(),-7),7)}}
+function render(){upd();const T=target(),x=cur(),k=x.m.reduce((a,b)=>a+b.k,0),p=x.m.reduce((a,b)=>a+b.p,0),tk=x.t.reduce((a,b)=>a+b.k,0),tm=x.t.reduce((a,b)=>a+b.m,0);
+$('tg').innerHTML=`BMR ${T.bmr} · utrzymanie ~${T.tdee} kcal · <b>cel: ${T.kcal} kcal</b>${S.p.adj?` (korekta ${S.p.adj>0?'+':''}${S.p.adj})`:''} · białko min ${T.prot} g · kroki ${T.steps}`;
+$('kc').textContent=`${k} / ${T.kcal} kcal`;bar('kb',k,T.kcal,1);
+$('pr').textContent=`Białko: ${p} / ${T.prot} g`;bar('pb',p,T.prot,0);
+$('stt').textContent=`Kroki: ${x.s||0} / ${T.steps}`;bar('sb',x.s||0,T.steps,0);
+$('list').innerHTML=x.m.map((m,i)=>`<div class="li"><span>🍽 ${esc(m.n)} · ${m.k} kcal · ${m.p} g B</span><button class="s" onclick="del('m',${i})">✕</button></div>`).join('')+x.t.map((m,i)=>`<div class="li"><span>🥊 ${esc(m.n)} · ${m.m} min · ${m.k} kcal</span><button class="s" onclick="del('t',${i})">✕</button></div>`).join('');
+let v=[];
+if(!x.m.length)v.push('Nic nie wpisałeś do jedzenia. Nie liczysz, to nie schudniesz. Wpisuj WSZYSTKO, też napoje i przekąski.');
+else{if(k>T.kcal*1.1)v.push(`Przekroczyłeś cel o ${k-T.kcal} kcal. Tnij płynne kalorie i wieczorne podjadanie.`);else if(k<T.kcal*0.7)v.push(`Tylko ${k} kcal to za mało przy treningu walki. Stracisz siłę i mięśnie.`);else v.push('Kalorie w normie. Tak ma być codziennie, nie raz w tygodniu.');
+if(p<T.prot*0.8)v.push(`Białko ${p} g, brakuje ${T.prot-p} g. Kurczak, jaja, twaróg, skyr, odżywka.`);else v.push('Białko ogarnięte.')}
+if((x.s||0)<7000)v.push(`Kroki: ${x.s||0}. Za mało ruchu poza treningiem. Dodaj spacer 30-40 min.`);else if(x.s>=T.steps)v.push('Kroki zaliczone.');
+v.push(x.t.length?`Trening ${tm} min, ok. ${tk} kcal. Nie jedz "nagrody" za niego.`:'Brak treningu. Jeśli to nie dzień odpoczynku, to wymówka.');
+$('v').innerHTML=P(v);
+// tydzień
+const w=wk();let wv=[];
+$('wk').innerHTML=`<div class="li"><span>Dni z jedzeniem</span><b>${w.n}/7</b></div><div class="li"><span>Śr. kcal</span><b>${w.kcal}</b></div><div class="li"><span>Śr. białko</span><b>${w.prot} g</b></div><div class="li"><span>Śr. kroki</span><b>${w.steps}</b></div><div class="li"><span>Treningi</span><b>${w.tr} (${w.min} min)</b></div><div class="li"><span>Waga (śr. 7 dni)</span><b>${w.a?w.a.toFixed(1)+' kg':'brak'}</b></div><div class="li"><span>Zmiana vs poprzedni tydz.</span><b>${w.a&&w.b?((w.a-w.b>0?'+':'')+(w.a-w.b).toFixed(2)+' kg'):'brak danych'}</b></div>`;
+if(w.n<4)wv.push(`Jedzenie wpisane w ${w.n} z 7 dni. Bez danych nie ma oceny. Wpisuj codziennie.`);
+else{const df=T.tdee-w.kcal,ex=df*7/7700;wv.push(`Średnio ${w.kcal} kcal przy utrzymaniu ok. ${T.tdee}: deficyt ${df} kcal/dzień, czyli na papierze ${ex.toFixed(2)} kg/tydz.`);
+if(w.a&&w.b){const ch=w.a-w.b;if(ex>0.3&&ch>-0.1)wv.push('Na papierze deficyt jest, na wadze go nie ma. Najpewniej zaniżasz wpisy (oliwa, sosy, napoje, podjadanie). Ważyć jedzenie wagą.');else if(ch<-1.2)wv.push('Chudniesz za szybko. Przy sportach walki stracisz siłę. Jedz więcej.');else if(ch<=-0.3)wv.push('Tempo dobre. Nic nie zmieniaj.');else wv.push('Spadek poniżej 0,3 kg/tydz. Za wolno, zobacz korektę celu.')}else wv.push('Za mało ważeń do porównania tygodni. Waż się codziennie rano.')}
+if(w.prot&&w.prot<T.prot*0.8)wv.push(`Białko średnio ${w.prot} g przy celu ${T.prot} g. To za mało.`);
+if(w.tr<3)wv.push(`Tylko ${w.tr} treningów w tygodniu. Chcesz być lepszy, to trenuj częściej.`);
+$('wv').innerHTML=P(wv);
+// korekta
+const r=rate();let c='',b='';
+if(S.p.adjDate&&E()<=addD(S.p.adjDate,14)&&E()>=S.p.adjDate)c=`Korekta zrobiona ${S.p.adjDate}. Poczekaj min. 14 dni na efekt, zanim ruszysz cel znowu.`;
+else if(w.n<4)c='Korekta niemożliwa: wpisuj jedzenie min. 4 dni w tygodniu.';
+else if(r==null)c='Za mało ważeń: potrzebuję min. 3 pomiarów rozłożonych na ponad 7 dni z ostatnich 4 tygodni.';
+else if(r>-0.25){c=`Tempo ${r.toFixed(2)} kg/tydz. Za wolno. Obniż cel o 250 kcal albo dodaj ok. 2000 kroków dziennie.`;b=-250}
+else if(r<-1.2){c=`Tempo ${r.toFixed(2)} kg/tydz. Za szybko. Podnieś cel o 250 kcal.`;b=250}
+else c=`Tempo ${r.toFixed(2)} kg/tydz. W normie, cel zostaje.`;
+$('co').innerHTML=`<p>${c}</p>`+(b?`<button onclick="adj(${b})">Zastosuj ${b>0?'+':''}${b} kcal do celu</button>`:'')+(S.p.adj?`<p class="m">Aktualna korekta: ${S.p.adj>0?'+':''}${S.p.adj} kcal. <button class="s" onclick="adj(0)">Wyzeruj</button></p>`:'');
+// waga
+const ws=W().filter(x=>x[0]<=E()).slice(-60),cw=avgW(E(),7)||lastW(),g=num('gw');
+$('wt').textContent=ws.length?`Średnia 7 dni: ${cw?cw.toFixed(1):'-'} kg · zmiana od startu ${cw?(cw-num('w0')).toFixed(1):'-'} kg · kropki to pojedyncze ważenia, linia to średnia 7 dni.`:'Wpisz wagę, żeby zobaczyć wykres.';
+if(ws.length>1){const al=ws.map(x=>x[1]),mn=Math.min(...al)-1,mx=Math.max(...al)+1,X=i=>10+i*280/(ws.length-1),Y=q=>90-(q-mn)/(mx-mn)*80,av=ws.map(x=>avgW(x[0],7));
+$('ch').innerHTML=ws.map((x,i)=>`<circle cx="${X(i)}" cy="${Y(x[1])}" r="2" fill="var(--mu)"/>`).join('')+`<polyline points="${av.map((q,i)=>X(i)+','+Y(q)).join(' ')}" fill="none" stroke="var(--ac)" stroke-width="2"/><text x="2" y="10" font-size="8" fill="var(--mu)">${mx.toFixed(0)}</text><text x="2" y="96" font-size="8" fill="var(--mu)">${mn.toFixed(0)}</text>`}else $('ch').innerHTML='';
+let pj;
+if(!g)pj='Ustaw wagę docelową.';
+else if(cw&&cw<=g)pj='Cel osiągnięty. Teraz utrzymanie i praca nad formą.';
+else if(r!=null&&r<-0.05&&cw){const wks=(cw-g)/-r,dt=new Date(addD(E(),Math.round(wks*7))+'T12:00:00').toLocaleDateString('pl-PL',{day:'numeric',month:'long',year:'numeric'});pj=`Do celu ${g} kg zostało ${(cw-g).toFixed(1)} kg. Przy obecnym tempie ${(-r).toFixed(2)} kg/tydz. dojdziesz ok. <b>${dt}</b> (za ${Math.round(wks)} tyg.). To prognoza, nie obietnica.`}
+else pj='Brak spadku wagi albo za mało ważeń, więc nie da się wyliczyć daty. Waż się min. 3 razy w tygodniu.';
+$('pj').innerHTML='<p>'+pj+'</p>';
+// pomiary
+const mk=Object.keys(S.meas).sort();
+$('mt').innerHTML='<tr><th>Data</th>'+MF.map(f=>`<th>${f[1]}</th>`).join('')+'</tr>'+mk.slice().reverse().map(d=>`<tr><td>${d.slice(5)}</td>${MF.map(f=>`<td>${S.meas[d][f[0]]||''}</td>`).join('')}</tr>`).join('');
+$('md').innerHTML=mk.length>1?MF.map(f=>{const a=mk.filter(d=>S.meas[d][f[0]]);if(a.length<2)return'';const d=S.meas[a[a.length-1]][f[0]]-S.meas[a[0]][f[0]];return`${f[1]}: ${S.meas[a[a.length-1]][f[0]]} cm (${d>0?'+':''}${d.toFixed(1)} od startu)`}).filter(Boolean).join(' · '):'Zapisz pierwszy pomiar, żeby śledzić zmiany.';
+const ks=Object.keys(S.days).filter(d=>S.days[d].m.length||S.days[d].w||S.days[d].t.length||S.days[d].s).sort();
+$('ht').innerHTML='<tr><th>Data</th><th>kcal</th><th>B</th><th>kroki</th><th>trening</th><th>kg</th></tr>'+ks.slice().reverse().slice(0,30).map(a=>{const d=S.days[a];return`<tr><td>${a.slice(5)}</td><td>${d.m.reduce((s,m)=>s+m.k,0)}</td><td>${d.m.reduce((s,m)=>s+m.p,0)}</td><td>${d.s||0}</td><td>${d.t.reduce((s,m)=>s+m.m,0)}m</td><td>${d.w||''}</td></tr>`}).join('')}
+$('ex').onclick=()=>{const t=JSON.stringify(S);if(navigator.clipboard)navigator.clipboard.writeText(t).then(()=>{$('ex').textContent='Skopiowano';setTimeout(()=>$('ex').textContent='Kopiuj dane (backup)',1500)},()=>tb(t));else tb(t)};
+function tb(t){const a=document.createElement('textarea');a.value=t;$('ex').after(a);a.select()}
+$('im').onclick=()=>{const a=document.createElement('textarea');a.placeholder='Wklej dane i kliknij poza polem';a.onchange=()=>{try{S=JSON.parse(a.value);save();location.reload()}catch(e){a.value='Błędne dane'}};$('im').after(a)};
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+render();
+</script>
+</body>
+</html>
