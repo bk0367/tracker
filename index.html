@@ -37,8 +37,13 @@ label{font-size:12px;color:var(--mu);display:block}
 <div class="r"><div><label>Data</label><input id="d" type="date"></div><div><label>Waga rano (kg)</label><input id="w" type="number" step="0.1"></div><div><label>Kroki</label><input id="st" type="number"></div></div>
 <button id="sv">Zapisz wagę i kroki</button>
 <h2 style="margin-top:14px">Posiłek</h2>
-<div class="r"><input id="mn" placeholder="Co zjadłeś"><input id="mk" type="number" placeholder="kcal"><input id="mp" type="number" placeholder="białko g"></div>
+<label>Skład posiłku: produkt i gramy, po przecinku</label>
+<input id="mq" placeholder="np. kurczak 200, ryż 80, brokuły 150, oliwa 10">
+<div id="mf" class="m"></div>
+<div class="m">Domyślnie waga SUROWA lub SUCHA (mięso, ryż, makaron, kasza). Dopisz „ugotowany" lub „pieczony", jeśli ważysz gotowe. Jajka i owoce podawaj w sztukach (np. jajko 3). Olej i sosy dopisuj zawsze.</div>
+<div class="r"><input id="mn" placeholder="Nazwa (opcjonalnie)"><input id="mk" type="number" placeholder="kcal"><input id="mp" type="number" placeholder="białko g"></div>
 <button id="am">Dodaj posiłek</button>
+<details style="margin-top:8px"><summary class="m">Dodaj własny produkt (na 100 g)</summary><div class="r"><input id="cfn" placeholder="nazwa"><input id="cfk" type="number" placeholder="kcal/100 g"><input id="cfp" type="number" placeholder="białko/100 g"></div><button class="s" id="cfa">Zapisz produkt</button></details>
 <h2 style="margin-top:14px">Trening</h2>
 <div class="r"><select id="tt"><option>Sparingi</option><option>Technika</option><option>Kondycja</option><option>Siłownia</option><option>Cardio</option><option>Inny</option></select><select id="ti"><option value="0.75">Lekko</option><option value="1" selected>Średnio</option><option value="1.25">Ciężko</option></select><input id="tm" type="number" placeholder="minuty"><input id="tk" type="number" placeholder="kcal (auto)"></div>
 <div id="te" class="m"></div>
@@ -87,11 +92,33 @@ function est(){return Math.round(MET[$('tt').value]*+$('ti').value*(lastW()||num
 function upd(){const m=+$('tm').value;$('tk').placeholder=m?'~'+est()+' kcal (auto)':'kcal (auto)';$('te').textContent=m?`Szacunek: ok. ${est()} kcal (${MET[$('tt').value]} MET × ${$('ti').value} × ${lastW()||$('w0').value} kg × ${m} min). Realnie ±20%.`:'Zostaw kcal puste, a oszacuję je z wagi, czasu i intensywności.'}
 ['tt','ti','tm'].forEach(i=>$(i).oninput=upd);
 $('sv').onclick=()=>{const x=day();if($('w').value)x.w=+$('w').value;if($('st').value)x.s=+$('st').value;save();render()};
-$('am').onclick=()=>{if(!$('mk').value)return;day().m.push({n:$('mn').value||'Posiłek',k:+$('mk').value,p:+$('mp').value||0});['mn','mk','mp'].forEach(i=>$(i).value='');save();render()};
+$('am').onclick=()=>{if(!$('mk').value)return;day().m.push({n:$('mn').value||$('mq').value||'Posiłek',k:+$('mk').value,p:+$('mp').value||0});['mn','mk','mp','mq'].forEach(i=>$(i).value='');$('mf').innerHTML='';save();render()};
 $('at').onclick=()=>{if(!$('tm').value)return;const it=$('ti').options[$('ti').selectedIndex].text.toLowerCase();day().t.push({n:$('tt').value+' ('+it+')',m:+$('tm').value,k:+$('tk').value||est()});['tm','tk'].forEach(i=>$(i).value='');upd();save();render()};
 const MF=[['t','Talia'],['b','Brzuch'],['bi','Biceps'],['c','Klatka']];
 $('ms').onclick=()=>{const o=S.meas[E()]||{};MF.forEach(f=>{if($('m_'+f[0]).value)o[f[0]]=+$('m_'+f[0]).value;$('m_'+f[0]).value=''});S.meas[E()]=o;save();render()};
 $('d').onchange=render;
+const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ł/g,'l');
+// [aliasy, kcal/100g, białko/100g (surowe lub suche), kcal gotowe, białko gotowe, gramy na sztukę]
+const FD=[['kurczak|piers|filet z kurczaka',110,23,165,31,0],['indyk',105,22,150,29,0],['wolowina|stek',160,21,230,28,0],['mielone',215,18,270,26,0],['wieprzowina|schab|karkowka',150,21,210,27,0],['losos',200,20,230,25,0],['dorsz|ryba|morszczuk',80,18,105,23,0],['tunczyk',110,25,null,null,0],['jajko|jajka|jaj',143,12.5,null,null,55],['twarog',130,18,null,null,0],['skyr',63,11,null,null,0],['jogurt grecki',120,5,null,null,0],['jogurt',60,4,null,null,0],['mleko',50,3.4,null,null,0],['ser zolty|ser',350,25,null,null,0],['wedlina|szynka|poledwica',110,18,null,null,0],['odzywka|whey',400,80,null,null,0],['ryz',350,7,130,2.7,0],['makaron',360,12,160,5.5,0],['kasza',340,12,110,3.6,0],['platki',370,13,null,null,0],['ziemniak',77,2,85,2,0],['chleb',250,9,null,null,35],['bulka',280,9,null,null,60],['tortilla|wrap',300,8,null,null,60],['brokul',34,2.8,null,null,0],['marchew',41,0.9,null,null,0],['papryk',30,1,null,null,0],['pomidor',18,0.9,null,null,0],['ogorek|ogorki',15,0.7,null,null,0],['cebul',40,1.1,null,null,0],['salat|rukola',15,1.4,null,null,0],['szpinak',23,2.9,null,null,0],['cukini',17,1.2,null,null,0],['kalafior',25,2,null,null,0],['warzyw',35,2,null,null,0],['banan',89,1.1,null,null,120],['jablko|jablka',52,0.3,null,null,180],['truskawk',32,0.7,null,null,0],['borowk',57,0.7,null,null,0],['pomarancz',47,0.9,null,null,150],['oliwa|olej',884,0,null,null,0],['maslo orzechowe',600,25,null,null,0],['maslo',740,0.7,null,null,0],['orzech|migdal',600,15,null,null,0],['awokado',160,2,null,null,150],['cukier',400,0,null,null,0],['miod',320,0.3,null,null,0],['czekolad',540,6,null,null,0],['cola|coca',42,0,null,null,0],['pizza',270,11,null,null,0],['frytki',300,3.5,null,null,0]];
+function parseMeal(t){const items=[],bad=[],cf=(S.foods||[]).map(f=>[norm(f.n),f.k,f.p,null,null,0]);
+t.split(/[,;+\n]| i /).map(s=>s.trim()).filter(Boolean).forEach(seg=>{
+const n=norm(seg),m=n.match(/(\d+(?:[.,]\d+)?)\s*(g|gr|ml|szt|x)?/);
+if(!m){bad.push(seg);return}
+const q=+m[1].replace(',','.'),u=m[2]||'',name=n.replace(m[0],' ');
+const ck=/gotowan|pieczon|smazon|grillowan/.test(name);
+let best=null,bl=0;
+cf.concat(FD).forEach(f=>f[0].split('|').forEach(a=>{if(name.includes(a)&&a.length>bl){best=f;bl=a.length}}));
+if(!best){bad.push(seg);return}
+let g=q;if(best[5]&&u!=='g'&&u!=='gr'&&u!=='ml')g=q*best[5];
+const c=ck&&best[3]!=null,k100=c?best[3]:best[1],p100=c?best[4]:best[2];
+items.push({t:seg,g:Math.round(g),k:Math.round(k100*g/100),p:Math.round(p100*g/10)/10,c})});
+return{items,bad}}
+function mealPrev(){const t=$('mq').value.trim();if(!t){$('mf').innerHTML='';return}
+const r=parseMeal(t),K=r.items.reduce((a,b)=>a+b.k,0),Pp=r.items.reduce((a,b)=>a+b.p,0);
+if(r.items.length){$('mk').value=K;$('mp').value=Math.round(Pp)}
+$('mf').innerHTML=r.items.map(i=>`${esc(i.t)} → ${i.g} g${i.c?' (gotowane)':''}: ${i.k} kcal, ${i.p} g B`).join('<br>')+(r.items.length?`<br><b>Razem: ${K} kcal, ${Math.round(Pp)} g białka</b>`:'')+(r.bad.length?`<br>❓ Nie rozpoznano: ${esc(r.bad.join(', '))}. Wpisz kcal ręcznie albo dodaj produkt poniżej.`:'')}
+$('mq').oninput=mealPrev;
+$('cfa').onclick=()=>{if(!$('cfn').value||!$('cfk').value)return;(S.foods=S.foods||[]).push({n:$('cfn').value,k:+$('cfk').value,p:+$('cfp').value||0});['cfn','cfk','cfp'].forEach(i=>$(i).value='');save();mealPrev();$('cfa').textContent='Zapisano ✓';setTimeout(()=>$('cfa').textContent='Zapisz produkt',1500)};
 function del(t,i){day()[t].splice(i,1);save();render()}
 function adj(n){S.p.adj=n===0?0:(+S.p.adj||0)+n;if(n)S.p.adjDate=E();save();render()}
 function bar(id,v,max,over){const e=$(id);e.style.width=Math.min(100,v/max*100)+'%';e.className=over&&v>max?'o':''}
